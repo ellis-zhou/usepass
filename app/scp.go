@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"regexp"
 
@@ -86,7 +87,7 @@ func DownloadDir(sftp *sftp.Client, remoteFile string, localFile string, mode os
 		return fmt.Errorf("sftp client read dir error: %w", err)
 	}
 	// create local directory
-	if err := os.MkdirAll(localFile, mode); err != nil {
+	if err := os.MkdirAll(localFile, mode.Perm()); err != nil {
 		return fmt.Errorf("create local directory error: %w", err)
 	}
 	// download files in directory
@@ -111,7 +112,7 @@ func DownloadFile(sftp *sftp.Client, remoteFile string, localFile string, mode o
 	}
 	defer source.Close()
 
-	target, err := os.OpenFile(localFile, os.O_RDWR|os.O_CREATE|os.O_TRUNC, mode)
+	target, err := os.OpenFile(localFile, os.O_RDWR|os.O_CREATE|os.O_TRUNC, mode.Perm())
 	if err != nil {
 		return -1, fmt.Errorf("open local file error: %w", err)
 	}
@@ -138,20 +139,17 @@ func Upload(user string, password string, host string, port int,
 		return fmt.Errorf("sftp client error: %w", err)
 	}
 	defer sftp.Close()
-	stat, err := os.Stat(localFile)
-	if err != nil {
-		return fmt.Errorf("open local file stat error: %w", err)
-	}
+
 	if recursive {
 		// upload recursive directory
-		return UploadDir(sftp, localFile, remoteFileName, stat.Mode())
+		return UploadDir(sftp, localFile, remoteFileName)
 	} else {
 		// upload single file
-		return UploadFile(sftp, localFile, remoteFileName, stat.Mode())
+		return UploadFile(sftp, localFile, remoteFileName)
 	}
 }
 
-func UploadDir(sftp *sftp.Client, localFile string, remoteFile string, mode os.FileMode) error {
+func UploadDir(sftp *sftp.Client, localFile string, remoteFile string) error {
 	dir, err := os.ReadDir(localFile)
 	if nil != err {
 		return fmt.Errorf("read local directory failed: %w", err)
@@ -162,29 +160,24 @@ func UploadDir(sftp *sftp.Client, localFile string, remoteFile string, mode os.F
 	}
 	// upload files in directory
 	for _, fileInfo := range dir {
-		info, _ := fileInfo.Info()
-		mode := info.Mode()
 		if fileInfo.IsDir() {
-			if err := UploadDir(sftp, localFile+"/"+fileInfo.Name(), remoteFile+"/"+fileInfo.Name(), mode); err != nil {
+			if err := UploadDir(sftp, localFile+"/"+fileInfo.Name(), remoteFile+"/"+fileInfo.Name()); err != nil {
 				return fmt.Errorf("upload directory error: %w", err)
 			}
 		} else {
-			if err := UploadFile(sftp, localFile+"/"+fileInfo.Name(), remoteFile+"/"+fileInfo.Name(), mode); err != nil {
+			if err := UploadFile(sftp, localFile+"/"+fileInfo.Name(), remoteFile+"/"+fileInfo.Name()); err != nil {
 				return fmt.Errorf("upload file error: %w", err)
 			}
 		}
 	}
-	if err := sftp.Chmod(remoteFile, mode); err != nil {
-		return fmt.Errorf("chmod remote directory failed: %w", err)
-	}
+
 	return nil
 }
-func UploadFile(sftp *sftp.Client, localFile string, remoteFile string, mode os.FileMode) error {
+func UploadFile(sftp *sftp.Client, localFile string, remoteFile string) error {
 	ftpFile, err := sftp.Create(remoteFile)
 	if nil != err {
 		return fmt.Errorf("create remote path failed: %w", err)
 	}
-
 	defer ftpFile.Close()
 
 	file, err := os.Open(localFile)
@@ -198,9 +191,39 @@ func UploadFile(sftp *sftp.Client, localFile string, remoteFile string, mode os.
 		return fmt.Errorf("read local file failed: %w", err)
 	}
 
-	ftpFile.Write(fileByte)
-	if err := ftpFile.Chmod(mode); err != nil {
+	_, err = ftpFile.Write(fileByte)
+	if nil != err {
+		return fmt.Errorf("write remote file failed: %w", err)
+	}
+
+	perm := permOfFile(localFile)
+
+	if err := ftpFile.Chmod(os.FileMode(perm)); err != nil {
 		return fmt.Errorf("chmod remote file failed: %w", err)
 	}
 	return nil
+
+}
+
+func permOfFile(localFile string) fs.FileMode {
+	// base := filepath.Base(localFile)
+	// switch base {
+	// case "configure":
+	// 	return 0755
+	// default:
+	// 	fileExt := filepath.Ext(base)
+	// 	switch fileExt {
+	// 	case ".sh":
+	// 	case "configure":
+	// 		return 0755
+	// 	}
+	// }
+	// stat, _ := os.Stat(localFile)
+	// oriPerm := stat.Mode().Perm()
+	// // if oriPerm is executable, set 0755
+	// if oriPerm&0100 != 0 {
+	// 	return 0755
+	// }
+	// return 0644
+	return 0755
 }

@@ -21,7 +21,24 @@
       ]
     },
     {
-      "name": "Launch SCP",
+      "name": "Launch Upload",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/main.go",
+      "args": [
+        "--password",
+        "A3RYCSbj&wu$",
+        "scp",
+        "-r",
+        "-p",
+        "22",
+        "E:\\Development\\Projects\\woniu-wxpp-golang\\dist",
+        "root@101.226.8.91:/usr/local/woniu-wxpp-golang",
+      ]
+    },
+    {
+      "name": "Launch Download",
       "type": "go",
       "request": "launch",
       "mode": "auto",
@@ -34,7 +51,7 @@
         "-p",
         "22",
         "root@101.226.8.91:/usr/local/woniu-wxpp-golang",
-        "E:\\Development\\Projects\\usepass\\dist",
+        "E:\\Development\\Projects\\woniu-wxpp-golang\\dist",
       ]
     }
   ]
