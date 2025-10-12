@@ -17,7 +17,7 @@
         "-p",
         "22",
         "root@101.226.8.91",
-        "uname -a",
+        "/usr/local/woniu-wxpp-golang/startup.sh",
       ]
     },
     {
