@@ -3,7 +3,7 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/ellisez/usepass/app"
+	"github.com/ellis-zhou/usepass/app"
 	"github.com/spf13/cobra"
 )
 

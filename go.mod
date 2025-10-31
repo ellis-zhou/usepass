@@ -1,4 +1,4 @@
-module github.com/ellisez/usepass
+module github.com/ellis-zhou/usepass
 
 go 1.25.2
 

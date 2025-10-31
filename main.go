@@ -1,6 +1,6 @@
 package main
 
-import "github.com/ellisez/usepass/cmd"
+import "github.com/ellis-zhou/usepass/cmd"
 
 func main() {
 	cmd.Execute()
